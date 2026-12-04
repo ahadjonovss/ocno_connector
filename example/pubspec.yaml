@@ -1,4 +1,4 @@
-name: okno_connector_example
+name: ocno_connector_example
 description: Shows the okno space chat behind a button, with the unread dot.
 publish_to: 'none'
 version: 0.1.0+1
@@ -10,7 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_local_notifications: ^22.3.1
-  okno_connector:
+  ocno_connector:
     path: ../
 
 dev_dependencies:

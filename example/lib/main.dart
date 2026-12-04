@@ -2,29 +2,29 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:okno_connector/okno_connector.dart';
+import 'package:ocno_connector/ocno_connector.dart';
 
 final _navigatorKey = GlobalKey<NavigatorState>();
 final _chatLink = TextEditingController();
 
 const _replyPush = {
-  OknoChat.pushSourceKey: OknoChat.pushSourceValue,
+  OcnoChat.pushSourceKey: OcnoChat.pushSourceValue,
   'title': 'Support',
   'body': 'Your order is on its way',
 };
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  OknoChat.setup(
+  OcnoChat.setup(
     linkProvider: () async => Uri.parse(_chatLink.text.trim()),
     navigatorKey: _navigatorKey,
-    appearance: const OknoAppearance(title: 'Help center'),
-    notification: const OknoNotificationAppearance(channelName: 'Help center'),
+    appearance: const OcnoAppearance(title: 'Help center'),
+    notification: const OcnoNotificationAppearance(channelName: 'Help center'),
     onError: (error, stackTrace) => debugPrint('okno chat: $error'),
   );
   runApp(const ExampleApp());
   WidgetsBinding.instance.addPostFrameCallback(
-    (_) => unawaited(OknoChat.openIfLaunchedFromChat()),
+    (_) => unawaited(OcnoChat.openIfLaunchedFromChat()),
   );
 }
 
@@ -63,9 +63,9 @@ class HomePage extends StatelessWidget {
     unawaited(
       Future<void>.delayed(
         const Duration(seconds: 5),
-        () => OknoChat.handleBackgroundPush(
+        () => OcnoChat.handleBackgroundPush(
           _replyPush,
-          notification: const OknoNotificationAppearance(
+          notification: const OcnoNotificationAppearance(
             channelName: 'Help center',
           ),
         ),
@@ -76,7 +76,7 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('okno_connector')),
+      appBar: AppBar(title: const Text('ocno_connector')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -88,7 +88,7 @@ class HomePage extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           const FilledButton.tonal(
-            onPressed: OknoChat.prefetchLink,
+            onPressed: OcnoChat.prefetchLink,
             child: Text('Prefetch the link'),
           ),
           const SizedBox(height: 8),
@@ -98,7 +98,7 @@ class HomePage extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           OutlinedButton(
-            onPressed: () => OknoChat.handlePush(_replyPush),
+            onPressed: () => OcnoChat.handlePush(_replyPush),
             child: const Text('Simulate a foreground reply'),
           ),
           const SizedBox(height: 8),
@@ -108,15 +108,15 @@ class HomePage extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           const OutlinedButton(
-            onPressed: OknoChat.logout,
+            onPressed: OcnoChat.logout,
             child: Text('Log out'),
           ),
         ],
       ),
       floatingActionButton: ValueListenableBuilder(
-        valueListenable: OknoChat.hasUnread,
+        valueListenable: OcnoChat.hasUnread,
         builder: (context, hasUnread, child) => FloatingActionButton(
-          onPressed: OknoChat.open,
+          onPressed: OcnoChat.open,
           child: Badge(isLabelVisible: hasUnread, child: child),
         ),
         child: const Icon(Icons.support_agent),

@@ -1,26 +1,26 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:okno_connector/src/okno_link_cache.dart';
-import 'package:okno_connector/src/okno_notifier.dart';
-import 'package:okno_connector/src/okno_types.dart';
-import 'package:okno_connector/src/okno_unread_store.dart';
+import 'package:ocno_connector/src/ocno_link_cache.dart';
+import 'package:ocno_connector/src/ocno_notifier.dart';
+import 'package:ocno_connector/src/ocno_types.dart';
+import 'package:ocno_connector/src/ocno_unread_store.dart';
 
-abstract final class OknoChatState {
+abstract final class OcnoChatState {
   static final hasUnread = ValueNotifier(false);
   static final isOpen = ValueNotifier(false);
 
-  static OknoUnreadStore store = OknoUnreadStore();
-  static OknoNotifier notifier = FlutterOknoNotifier();
-  static OknoLinkCache? linkCache;
-  static OknoErrorHandler? onError;
+  static OcnoUnreadStore store = OcnoUnreadStore();
+  static OcnoNotifier notifier = FlutterOcnoNotifier();
+  static OcnoLinkCache? linkCache;
+  static OcnoErrorHandler? onError;
   static var notificationsInitialized = false;
 
   static var _openPages = 0;
 
-  static OknoLinkCache requireLinkCache() =>
+  static OcnoLinkCache requireLinkCache() =>
       linkCache ??
-      (throw StateError('Call OknoChat.setup before using the chat.'));
+      (throw StateError('Call OcnoChat.setup before using the chat.'));
 
   static void opened() {
     _openPages++;
@@ -51,8 +51,8 @@ abstract final class OknoChatState {
     _openPages = 0;
     isOpen.value = false;
     hasUnread.value = false;
-    store = OknoUnreadStore();
-    notifier = FlutterOknoNotifier();
+    store = OcnoUnreadStore();
+    notifier = FlutterOcnoNotifier();
     linkCache = null;
     onError = null;
     notificationsInitialized = false;

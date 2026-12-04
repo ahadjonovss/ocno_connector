@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:okno_connector/src/okno_link_cache.dart';
+import 'package:ocno_connector/src/ocno_link_cache.dart';
 
 void main() {
   late DateTime now;
   late int calls;
 
-  OknoLinkCache cache({Future<Uri> Function()? provider}) => OknoLinkCache(
+  OcnoLinkCache cache({Future<Uri> Function()? provider}) => OcnoLinkCache(
     provider:
         provider ??
         () async => Uri.parse('https://ocno.space/app#t=${++calls}'),

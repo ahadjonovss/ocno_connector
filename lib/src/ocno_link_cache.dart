@@ -1,15 +1,15 @@
-import 'package:okno_connector/src/okno_types.dart';
+import 'package:ocno_connector/src/ocno_types.dart';
 
-typedef OknoLink = ({Uri uri, bool fromCache});
+typedef OcnoLink = ({Uri uri, bool fromCache});
 
-class OknoLinkCache {
-  OknoLinkCache({
+class OcnoLinkCache {
+  OcnoLinkCache({
     required this.provider,
     this.ttl = const Duration(hours: 23),
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
-  final OknoLinkProvider provider;
+  final OcnoLinkProvider provider;
   final Duration ttl;
   final DateTime Function() _now;
 
@@ -23,7 +23,7 @@ class OknoLinkCache {
     return _link != null && expiresAt != null && _now().isBefore(expiresAt);
   }
 
-  Future<OknoLink> get({bool refresh = false}) async {
+  Future<OcnoLink> get({bool refresh = false}) async {
     final cached = _link;
     if (!refresh && cached != null && hasFreshLink) {
       return (uri: cached, fromCache: true);

@@ -4,13 +4,13 @@ import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:okno_connector/src/okno_appearance.dart';
-import 'package:okno_connector/src/okno_chat_page.dart';
-import 'package:okno_connector/src/okno_chat_state.dart';
-import 'package:okno_connector/src/okno_link_cache.dart';
-import 'package:okno_connector/src/okno_notification_appearance.dart';
-import 'package:okno_connector/src/okno_notifier.dart';
-import 'package:okno_connector/src/okno_types.dart';
+import 'package:ocno_connector/src/ocno_appearance.dart';
+import 'package:ocno_connector/src/ocno_chat_page.dart';
+import 'package:ocno_connector/src/ocno_chat_state.dart';
+import 'package:ocno_connector/src/ocno_link_cache.dart';
+import 'package:ocno_connector/src/ocno_notification_appearance.dart';
+import 'package:ocno_connector/src/ocno_notifier.dart';
+import 'package:ocno_connector/src/ocno_types.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 /// The okno space chat, as the app sees it.
@@ -18,28 +18,28 @@ import 'package:webview_flutter/webview_flutter.dart';
 /// [setup] once at start, then [open] when the customer asks for the chat:
 ///
 /// ```dart
-/// OknoChat.setup(
+/// OcnoChat.setup(
 ///   linkProvider: () async => Uri.parse(await api.chatSessionUrl()),
 ///   navigatorKey: rootNavigatorKey,
 /// );
-/// await OknoChat.open();
+/// await OcnoChat.open();
 /// ```
 ///
 /// Pushes go through [handlePush] in the foreground and
 /// [handleBackgroundPush] in the app's background message handler.
-abstract final class OknoChat {
+abstract final class OcnoChat {
   /// The push data key the default [isChatPush] looks at.
   static const pushSourceKey = 'source';
 
   /// The value of [pushSourceKey] that marks a chat reply.
-  static const pushSourceValue = 'okno_chat';
+  static const pushSourceValue = 'ocno_chat';
 
   static GlobalKey<NavigatorState>? _navigatorKey;
-  static OknoAppearance _appearance = const OknoAppearance();
-  static OknoNotificationAppearance _notification =
-      const OknoNotificationAppearance();
-  static OknoPushMatcher _pushMatcher = _isDefaultChatPush;
-  static OknoUnreadProvider? _unreadProvider;
+  static OcnoAppearance _appearance = const OcnoAppearance();
+  static OcnoNotificationAppearance _notification =
+      const OcnoNotificationAppearance();
+  static OcnoPushMatcher _pushMatcher = _isDefaultChatPush;
+  static OcnoUnreadProvider? _unreadProvider;
   static AppLifecycleListener? _lifecycle;
   static Future<void> _notificationsReady = Future.value();
   static var _isOpening = false;
@@ -50,13 +50,13 @@ abstract final class OknoChat {
   /// while the app was in the background. Set by [handlePush] and
   /// [handleBackgroundPush]; cleared when the chat opens, by [markRead] and
   /// by [logout].
-  static ValueListenable<bool> get hasUnread => OknoChatState.hasUnread;
+  static ValueListenable<bool> get hasUnread => OcnoChatState.hasUnread;
 
   /// Whether the chat screen is on screen now.
-  static ValueListenable<bool> get isOpen => OknoChatState.isOpen;
+  static ValueListenable<bool> get isOpen => OcnoChatState.isOpen;
 
   /// The look the chat screen opens with.
-  static OknoAppearance get appearance => _appearance;
+  static OcnoAppearance get appearance => _appearance;
 
   /// Remembers how to get a chat link, where to open the chat and how to
   /// draw its notifications.
@@ -73,7 +73,7 @@ abstract final class OknoChat {
   ///   replaces a callback the app set before. Pass `false` when the app
   ///   initializes the plugin with its own callback, and forward taps to
   ///   [handleNotificationResponse].
-  /// - [isChatPush] replaces the default check of `source: okno_chat` in the
+  /// - [isChatPush] replaces the default check of `source: ocno_chat` in the
   ///   push data.
   /// - [unreadProvider] asks your backend for the unread state on setup and
   ///   on every resume; its answer overrides the local flag.
@@ -81,16 +81,16 @@ abstract final class OknoChat {
   ///   hours.
   /// - [onError] gets the errors the chat recovers from.
   static void setup({
-    required OknoLinkProvider linkProvider,
+    required OcnoLinkProvider linkProvider,
     GlobalKey<NavigatorState>? navigatorKey,
-    OknoAppearance appearance = const OknoAppearance(),
-    OknoNotificationAppearance notification =
-        const OknoNotificationAppearance(),
+    OcnoAppearance appearance = const OcnoAppearance(),
+    OcnoNotificationAppearance notification =
+        const OcnoNotificationAppearance(),
     bool initializeNotifications = true,
-    OknoPushMatcher? isChatPush,
-    OknoUnreadProvider? unreadProvider,
+    OcnoPushMatcher? isChatPush,
+    OcnoUnreadProvider? unreadProvider,
     Duration linkTtl = const Duration(hours: 23),
-    OknoErrorHandler? onError,
+    OcnoErrorHandler? onError,
   }) {
     WidgetsFlutterBinding.ensureInitialized();
     _navigatorKey = navigatorKey;
@@ -98,18 +98,18 @@ abstract final class OknoChat {
     _notification = notification;
     _pushMatcher = isChatPush ?? _isDefaultChatPush;
     _unreadProvider = unreadProvider;
-    OknoChatState.onError = onError;
-    OknoChatState.linkCache = OknoLinkCache(
+    OcnoChatState.onError = onError;
+    OcnoChatState.linkCache = OcnoLinkCache(
       provider: linkProvider,
       ttl: linkTtl,
     );
     _lifecycle ??= AppLifecycleListener(
       onResume: () => unawaited(refreshUnread()),
     );
-    OknoChatState.notificationsInitialized = true;
+    OcnoChatState.notificationsInitialized = true;
     if (initializeNotifications) {
-      _notificationsReady = OknoChatState.guard(
-        () => OknoChatState.notifier.initialize(
+      _notificationsReady = OcnoChatState.guard(
+        () => OcnoChatState.notifier.initialize(
           defaultIcon: notification.androidDefaultIcon,
           onTap: handleNotificationResponse,
         ),
@@ -119,7 +119,7 @@ abstract final class OknoChat {
   }
 
   /// Replaces the look of the chat screen from its next opening.
-  static void setAppearance(OknoAppearance appearance) =>
+  static void setAppearance(OcnoAppearance appearance) =>
       _appearance = appearance;
 
   /// Pushes the chat screen and completes when the customer leaves it.
@@ -128,21 +128,21 @@ abstract final class OknoChat {
   /// Does nothing while the chat is open or opening, so a double tap opens
   /// it once.
   static Future<void> open({BuildContext? context}) async {
-    if (_isOpening || OknoChatState.isOpen.value) return;
-    OknoChatState.requireLinkCache();
+    if (_isOpening || OcnoChatState.isOpen.value) return;
+    OcnoChatState.requireLinkCache();
     final navigator = context != null
         ? Navigator.of(context)
         : _requireNavigatorKey().currentState;
     if (navigator == null) {
       throw StateError(
-        'The navigatorKey given to OknoChat.setup is not attached to a '
+        'The navigatorKey given to OcnoChat.setup is not attached to a '
         'Navigator yet.',
       );
     }
     _isOpening = true;
     try {
       await navigator.push(
-        MaterialPageRoute<void>(builder: (_) => const OknoChatPage()),
+        MaterialPageRoute<void>(builder: (_) => const OcnoChatPage()),
       );
     } finally {
       _isOpening = false;
@@ -152,7 +152,7 @@ abstract final class OknoChat {
   /// Fetches a chat link ahead of time, so the first [open] does not wait
   /// for your backend. Call after login.
   static Future<void> prefetchLink() =>
-      OknoChatState.guard(() => OknoChatState.requireLinkCache().get());
+      OcnoChatState.guard(() => OcnoChatState.requireLinkCache().get());
 
   /// Whether a push's data is a chat reply.
   static bool isChatPush(Map<String, dynamic> data) => _pushMatcher(data);
@@ -163,15 +163,15 @@ abstract final class OknoChat {
   /// handling of it. While the chat is open it does nothing more: the reply
   /// is already on screen. Otherwise it sets [hasUnread] and, on Android,
   /// draws the notification. On iOS it draws only with
-  /// [OknoNotificationAppearance.showInForegroundOnIOS].
+  /// [OcnoNotificationAppearance.showInForegroundOnIOS].
   static Future<bool> handlePush(Map<String, dynamic> data) async {
     if (!isChatPush(data)) return false;
-    if (OknoChatState.isOpen.value) return true;
-    OknoChatState.setUnread(true);
+    if (OcnoChatState.isOpen.value) return true;
+    OcnoChatState.setUnread(true);
     if (_drawsInForeground) {
       await _notificationsReady;
-      await OknoChatState.guard(
-        () => OknoChatState.notifier.show(data, _notification),
+      await OcnoChatState.guard(
+        () => OcnoChatState.notifier.show(data, _notification),
       );
     }
     return true;
@@ -187,23 +187,23 @@ abstract final class OknoChat {
   /// ```dart
   /// @pragma('vm:entry-point')
   /// Future<void> onBackgroundMessage(RemoteMessage message) async {
-  ///   if (await OknoChat.handleBackgroundPush(message.data)) return;
+  ///   if (await OcnoChat.handleBackgroundPush(message.data)) return;
   ///   // the app's own pushes
   /// }
   /// ```
   static Future<bool> handleBackgroundPush(
     Map<String, dynamic> data, {
-    OknoNotificationAppearance notification =
-        const OknoNotificationAppearance(),
-    OknoPushMatcher? isChatPush,
+    OcnoNotificationAppearance notification =
+        const OcnoNotificationAppearance(),
+    OcnoPushMatcher? isChatPush,
   }) async {
     if (!(isChatPush ?? _isDefaultChatPush)(data)) return false;
-    await OknoChatState.store.write(true);
+    await OcnoChatState.store.write(true);
     if (defaultTargetPlatform == TargetPlatform.android) {
-      final notifier = OknoChatState.notifier;
-      if (!OknoChatState.notificationsInitialized) {
+      final notifier = OcnoChatState.notifier;
+      if (!OcnoChatState.notificationsInitialized) {
         await notifier.initialize(defaultIcon: notification.androidDefaultIcon);
-        OknoChatState.notificationsInitialized = true;
+        OcnoChatState.notificationsInitialized = true;
       }
       await notifier.show(data, notification);
     }
@@ -216,7 +216,7 @@ abstract final class OknoChat {
   /// The package sets this as the tap callback itself. Call it from the
   /// app's own callback when [setup] got `initializeNotifications: false`.
   static bool handleNotificationResponse(NotificationResponse response) {
-    if (!OknoNotificationPayload.matches(response)) return false;
+    if (!OcnoNotificationPayload.matches(response)) return false;
     unawaited(_openSafely());
     return true;
   }
@@ -228,8 +228,8 @@ abstract final class OknoChat {
   static Future<bool> openIfLaunchedFromChat() async {
     await _notificationsReady;
     var launched = false;
-    await OknoChatState.guard(() async {
-      launched = await OknoChatState.notifier.launchedFromChat();
+    await OcnoChatState.guard(() async {
+      launched = await OcnoChatState.notifier.launchedFromChat();
     });
     if (launched) unawaited(_openSafely());
     return launched;
@@ -250,18 +250,18 @@ abstract final class OknoChat {
   /// it, and from the `unreadProvider` given to [setup].
   ///
   /// Runs on setup and on every resume by itself.
-  static Future<void> refreshUnread() => OknoChatState.guard(() async {
-    var unread = await OknoChatState.store.read();
+  static Future<void> refreshUnread() => OcnoChatState.guard(() async {
+    var unread = await OcnoChatState.store.read();
     final provider = _unreadProvider;
     if (provider != null) unread = await provider();
-    if (OknoChatState.isOpen.value) unread = false;
-    if (unread != OknoChatState.hasUnread.value) {
-      OknoChatState.setUnread(unread);
+    if (OcnoChatState.isOpen.value) unread = false;
+    if (unread != OcnoChatState.hasUnread.value) {
+      OcnoChatState.setUnread(unread);
     }
   });
 
   /// Clears [hasUnread], on screen and on disk.
-  static void markRead() => OknoChatState.setUnread(false);
+  static void markRead() => OcnoChatState.setUnread(false);
 
   /// Forgets the customer: clears [hasUnread], the cached chat link and the
   /// chat notification. Call on logout.
@@ -271,13 +271,13 @@ abstract final class OknoChat {
   /// can clear them for one site. Without it, the next customer on the
   /// device may open the previous one's chat until the cached link expires.
   static Future<void> logout({bool clearWebViewData = true}) async {
-    OknoChatState.hasUnread.value = false;
-    OknoChatState.linkCache?.clear();
-    await OknoChatState.guard(() => OknoChatState.store.write(false));
-    await OknoChatState.guard(OknoChatState.notifier.cancel);
+    OcnoChatState.hasUnread.value = false;
+    OcnoChatState.linkCache?.clear();
+    await OcnoChatState.guard(() => OcnoChatState.store.write(false));
+    await OcnoChatState.guard(OcnoChatState.notifier.cancel);
     if (clearWebViewData) {
-      await OknoChatState.guard(WebViewCookieManager().clearCookies);
-      await OknoChatState.guard(WebViewController().clearLocalStorage);
+      await OcnoChatState.guard(WebViewCookieManager().clearCookies);
+      await OcnoChatState.guard(WebViewController().clearLocalStorage);
     }
   }
 
@@ -287,7 +287,7 @@ abstract final class OknoChat {
     _ => false,
   };
 
-  static Future<void> _openSafely() => OknoChatState.guard(open);
+  static Future<void> _openSafely() => OcnoChatState.guard(open);
 
   static bool _isDefaultChatPush(Map<String, dynamic> data) =>
       data[pushSourceKey] == pushSourceValue;
@@ -295,21 +295,21 @@ abstract final class OknoChat {
   static GlobalKey<NavigatorState> _requireNavigatorKey() =>
       _navigatorKey ??
       (throw StateError(
-        'Pass a context to OknoChat.open or a navigatorKey to OknoChat.setup.',
+        'Pass a context to OcnoChat.open or a navigatorKey to OcnoChat.setup.',
       ));
 
   /// Drops everything [setup] remembered; for tests.
   @visibleForTesting
   static void reset() {
     _navigatorKey = null;
-    _appearance = const OknoAppearance();
-    _notification = const OknoNotificationAppearance();
+    _appearance = const OcnoAppearance();
+    _notification = const OcnoNotificationAppearance();
     _pushMatcher = _isDefaultChatPush;
     _unreadProvider = null;
     _lifecycle?.dispose();
     _lifecycle = null;
     _notificationsReady = Future.value();
     _isOpening = false;
-    OknoChatState.reset();
+    OcnoChatState.reset();
   }
 }

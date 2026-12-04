@@ -3,11 +3,11 @@ import 'package:flutter/widgets.dart';
 /// The colours and texts of the chat screen.
 ///
 /// Every text the package shows is here, so the app can pass its own
-/// translations. Give `OknoChat.setAppearance` a new one when the app's
+/// translations. Give `OcnoChat.setAppearance` a new one when the app's
 /// language changes.
-class OknoAppearance {
+class OcnoAppearance {
   /// Creates the look of the chat screen; every field has an English default.
-  const OknoAppearance({
+  const OcnoAppearance({
     this.title = 'Support',
     this.backgroundColor,
     this.foregroundColor,

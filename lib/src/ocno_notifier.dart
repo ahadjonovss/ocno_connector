@@ -1,7 +1,7 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:okno_connector/src/okno_notification_appearance.dart';
+import 'package:ocno_connector/src/ocno_notification_appearance.dart';
 
-abstract interface class OknoNotifier {
+abstract interface class OcnoNotifier {
   Future<void> initialize({
     required String defaultIcon,
     void Function(NotificationResponse response)? onTap,
@@ -9,7 +9,7 @@ abstract interface class OknoNotifier {
 
   Future<void> show(
     Map<String, dynamic> data,
-    OknoNotificationAppearance appearance,
+    OcnoNotificationAppearance appearance,
   );
 
   Future<void> cancel();
@@ -17,14 +17,14 @@ abstract interface class OknoNotifier {
   Future<bool> launchedFromChat();
 }
 
-abstract final class OknoNotificationPayload {
-  static const value = 'okno_chat';
+abstract final class OcnoNotificationPayload {
+  static const value = 'ocno_chat';
 
   static bool matches(NotificationResponse response) =>
       response.payload == value;
 }
 
-class FlutterOknoNotifier implements OknoNotifier {
+class FlutterOcnoNotifier implements OcnoNotifier {
   static const _id = 0x6F6B6E6F;
 
   final _plugin = FlutterLocalNotificationsPlugin();
@@ -50,12 +50,12 @@ class FlutterOknoNotifier implements OknoNotifier {
   @override
   Future<void> show(
     Map<String, dynamic> data,
-    OknoNotificationAppearance appearance,
+    OcnoNotificationAppearance appearance,
   ) => _plugin.show(
     id: _id,
     title: appearance.title ?? data['title']?.toString(),
     body: data['body']?.toString(),
-    payload: OknoNotificationPayload.value,
+    payload: OcnoNotificationPayload.value,
     notificationDetails: NotificationDetails(
       android: AndroidNotificationDetails(
         appearance.channelId,
@@ -84,6 +84,6 @@ class FlutterOknoNotifier implements OknoNotifier {
     final response = details?.notificationResponse;
     return (details?.didNotificationLaunchApp ?? false) &&
         response != null &&
-        OknoNotificationPayload.matches(response);
+        OcnoNotificationPayload.matches(response);
   }
 }

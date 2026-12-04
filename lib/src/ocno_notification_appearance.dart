@@ -5,12 +5,12 @@ import 'package:flutter/widgets.dart';
 /// On Android the package draws every reply that arrives as a data-only push.
 /// On iOS the system draws the APNs alert in the background; in the
 /// foreground the package draws only with [showInForegroundOnIOS].
-class OknoNotificationAppearance {
+class OcnoNotificationAppearance {
   /// Creates the notification settings; the defaults use a channel of the
   /// package's own and the app's launcher icon.
-  const OknoNotificationAppearance({
+  const OcnoNotificationAppearance({
     this.title,
-    this.channelId = 'okno_chat',
+    this.channelId = 'ocno_chat',
     this.channelName = 'Support chat',
     this.channelDescription,
     this.icon,

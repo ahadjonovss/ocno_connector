@@ -1,4 +1,4 @@
-# okno_connector
+# ocno_connector
 
 [okno space](https://ocno.space) in-app support chat for Flutter apps. okno
 space (its site lives at `ocno.space`) has no mobile SDK: the chat is a web page
@@ -19,7 +19,7 @@ The app keeps only the wiring: `setup`, forwarding pushes, and a button.
 
 ## How it fits together
 
-1. The customer taps Support. The app calls `OknoChat.open()`.
+1. The customer taps Support. The app calls `OcnoChat.open()`.
 2. The package takes the cached chat link, or asks your `linkProvider` for
    one. That calls **your** backend, which calls
    `POST https://ocno.space/api/v1/app-chat/sessions` with the okno space API
@@ -36,7 +36,7 @@ the app.
 ## Installation
 
 ```bash
-flutter pub add okno_connector
+flutter pub add ocno_connector
 ```
 
 ### Android
@@ -92,7 +92,7 @@ v1 message to the customer's devices:
   "message": {
     "token": "<fcm token>",
     "data": {
-      "source": "okno_chat",
+      "source": "ocno_chat",
       "title": "Support",
       "body": "Your order is on its way"
     },
@@ -116,7 +116,7 @@ v1 message to the customer's devices:
   app's channel and icon.
 - **iOS: an APNs alert** through the `apns` override. The system draws it in
   the background; `data.source` tells the app it is the chat's.
-- `source: okno_chat` is the default marker. Pass `isChatPush` to `setup` and
+- `source: ocno_chat` is the default marker. Pass `isChatPush` to `setup` and
   `handleBackgroundPush` to use your own.
 
 ## Wiring it into an app
@@ -127,36 +127,36 @@ Call `setup` after `WidgetsFlutterBinding.ensureInitialized()` and after the
 app's own `FlutterLocalNotificationsPlugin.initialize`, if it has one:
 
 ```dart
-const chatNotification = OknoNotificationAppearance(
+const chatNotification = OcnoNotificationAppearance(
   channelId: 'alif_business_default',
   channelName: 'Notifications',
   icon: 'ic_notification',
   color: Color(0xFF39B980),
 );
 
-OknoChat.setup(
+OcnoChat.setup(
   linkProvider: () async {
     final response = await api.post('/support/chat-session');
     return Uri.parse(response.data['url'] as String);
   },
   navigatorKey: rootNavigatorKey,
-  appearance: const OknoAppearance(title: 'Support'),
+  appearance: const OcnoAppearance(title: 'Support'),
   notification: chatNotification,
   onError: (error, stackTrace) =>
       Sentry.captureException(error, stackTrace: stackTrace),
 );
 ```
 
-`OknoAppearance` holds the header colours and every text the package shows.
-Pass a new one with `OknoChat.setAppearance` when the app's language changes.
+`OcnoAppearance` holds the header colours and every text the package shows.
+Pass a new one with `OcnoChat.setAppearance` when the app's language changes.
 
 ### Opening the chat
 
 ```dart
 ValueListenableBuilder(
-  valueListenable: OknoChat.hasUnread,
+  valueListenable: OcnoChat.hasUnread,
   builder: (context, hasUnread, _) => IconButton(
-    onPressed: OknoChat.open,
+    onPressed: OcnoChat.open,
     icon: Badge(isLabelVisible: hasUnread, child: const Icon(Icons.chat)),
   ),
 );
@@ -164,16 +164,16 @@ ValueListenableBuilder(
 
 `open` also takes a `context` instead of the `navigatorKey`, and opens the
 chat once however fast it is tapped. With go_router, put
-`const OknoChatPage()` on a route; it uses the setup and its link cache.
+`const OcnoChatPage()` on a route; it uses the setup and its link cache.
 
-After login, `OknoChat.prefetchLink()` fetches the link ahead of time, so the
+After login, `OcnoChat.prefetchLink()` fetches the link ahead of time, so the
 first opening is fast too.
 
 ### Foreground pushes
 
 ```dart
 FirebaseMessaging.onMessage.listen((message) async {
-  if (await OknoChat.handlePush(message.data)) return;
+  if (await OcnoChat.handlePush(message.data)) return;
   handleOtherPush(message);
 });
 ```
@@ -183,7 +183,7 @@ it does nothing more. Otherwise it sets `hasUnread` and, on Android, draws the
 notification. On iOS it does not draw by default: that needs
 `flutter_local_notifications` to be the `UNUserNotificationCenter` delegate,
 which `firebase_messaging` also wants to be. Pass
-`showInForegroundOnIOS: true` in `OknoNotificationAppearance` if your app has
+`showInForegroundOnIOS: true` in `OcnoNotificationAppearance` if your app has
 sorted that out.
 
 ### Background pushes
@@ -194,7 +194,7 @@ called, so pass it the same notification settings:
 ```dart
 @pragma('vm:entry-point')
 Future<void> onBackgroundMessage(RemoteMessage message) async {
-  if (await OknoChat.handleBackgroundPush(
+  if (await OcnoChat.handleBackgroundPush(
     message.data,
     notification: chatNotification,
   )) {
@@ -207,7 +207,7 @@ FirebaseMessaging.onBackgroundMessage(onBackgroundMessage);
 ```
 
 It saves the unread flag to disk and, on Android, draws the notification. The
-app picks the flag up on resume by itself; `OknoChat.refreshUnread()` does it
+app picks the flag up on resume by itself; `OcnoChat.refreshUnread()` does it
 on demand.
 
 ### Taps and cold start
@@ -218,7 +218,7 @@ on demand.
 
   ```dart
   WidgetsBinding.instance.addPostFrameCallback(
-    (_) => OknoChat.openIfLaunchedFromChat(),
+    (_) => OcnoChat.openIfLaunchedFromChat(),
   );
   ```
 
@@ -226,10 +226,10 @@ on demand.
 
   ```dart
   FirebaseMessaging.onMessageOpenedApp.listen(
-    (message) => OknoChat.handleOpenedPush(message.data),
+    (message) => OcnoChat.handleOpenedPush(message.data),
   );
   final initial = await FirebaseMessaging.instance.getInitialMessage();
-  if (initial != null) OknoChat.handleOpenedPush(initial.data);
+  if (initial != null) OcnoChat.handleOpenedPush(initial.data);
   ```
 
 > **One tap callback per app.** `FlutterLocalNotificationsPlugin.initialize`
@@ -242,7 +242,7 @@ on demand.
 > await plugin.initialize(
 >   settings: settings,
 >   onDidReceiveNotificationResponse: (response) {
->     if (OknoChat.handleNotificationResponse(response)) return;
+>     if (OcnoChat.handleNotificationResponse(response)) return;
 >     handleOtherTap(response);
 >   },
 > );
@@ -251,7 +251,7 @@ on demand.
 ### Logout
 
 ```dart
-await OknoChat.logout();
+await OcnoChat.logout();
 ```
 
 It clears the unread flag, the cached link and the chat notification, and the
@@ -263,7 +263,7 @@ one is gone.
 
 ## Unread flag
 
-`OknoChat.hasUnread` is a `ValueListenable<bool>` for the dot on the Support
+`OcnoChat.hasUnread` is a `ValueListenable<bool>` for the dot on the Support
 button. It is kept on disk, set by chat pushes, cleared when the chat opens,
 by `markRead` and by `logout`, and read again on every resume.
 

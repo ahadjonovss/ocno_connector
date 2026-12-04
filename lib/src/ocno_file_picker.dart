@@ -2,12 +2,12 @@ import 'package:file_selector/file_selector.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:okno_connector/src/okno_appearance.dart';
+import 'package:ocno_connector/src/ocno_appearance.dart';
 
-enum OknoFileSource { camera, gallery, files }
+enum OcnoFileSource { camera, gallery, files }
 
-class OknoFileRequest {
-  const OknoFileRequest({
+class OcnoFileRequest {
+  const OcnoFileRequest({
     required this.acceptTypes,
     required this.allowMultiple,
     required this.captureOnly,
@@ -45,11 +45,11 @@ class OknoFileRequest {
     );
   }
 
-  List<OknoFileSource> get sources {
-    if (captureOnly && acceptsImages) return const [OknoFileSource.camera];
+  List<OcnoFileSource> get sources {
+    if (captureOnly && acceptsImages) return const [OcnoFileSource.camera];
     return [
-      if (acceptsImages) ...[OknoFileSource.camera, OknoFileSource.gallery],
-      OknoFileSource.files,
+      if (acceptsImages) ...[OcnoFileSource.camera, OcnoFileSource.gallery],
+      OcnoFileSource.files,
     ];
   }
 
@@ -69,11 +69,11 @@ class OknoFileRequest {
   }
 }
 
-abstract final class OknoFilePicker {
+abstract final class OcnoFilePicker {
   static Future<List<XFile>> pick(
     BuildContext context,
-    OknoFileRequest request,
-    OknoAppearance appearance,
+    OcnoFileRequest request,
+    OcnoAppearance appearance,
   ) async {
     final sources = request.sources;
     final source = sources.length == 1
@@ -81,9 +81,9 @@ abstract final class OknoFilePicker {
         : await _askSource(context, sources, appearance);
     return switch (source) {
       null => const [],
-      OknoFileSource.camera => _fromCamera(),
-      OknoFileSource.gallery => _fromGallery(request.allowMultiple),
-      OknoFileSource.files => _fromFiles(request),
+      OcnoFileSource.camera => _fromCamera(),
+      OcnoFileSource.gallery => _fromGallery(request.allowMultiple),
+      OcnoFileSource.files => _fromFiles(request),
     };
   }
 
@@ -99,7 +99,7 @@ abstract final class OknoFilePicker {
     return [?image];
   }
 
-  static Future<List<XFile>> _fromFiles(OknoFileRequest request) async {
+  static Future<List<XFile>> _fromFiles(OcnoFileRequest request) async {
     final groups = [request.typeGroup];
     if (request.allowMultiple) {
       return openFiles(acceptedTypeGroups: groups);
@@ -108,11 +108,11 @@ abstract final class OknoFilePicker {
     return [?file];
   }
 
-  static Future<OknoFileSource?> _askSource(
+  static Future<OcnoFileSource?> _askSource(
     BuildContext context,
-    List<OknoFileSource> sources,
-    OknoAppearance appearance,
-  ) => showModalBottomSheet<OknoFileSource>(
+    List<OcnoFileSource> sources,
+    OcnoAppearance appearance,
+  ) => showModalBottomSheet<OcnoFileSource>(
     context: context,
     builder: (context) => SafeArea(
       child: Column(
@@ -121,14 +121,14 @@ abstract final class OknoFilePicker {
           for (final source in sources)
             ListTile(
               leading: Icon(switch (source) {
-                OknoFileSource.camera => Icons.photo_camera_outlined,
-                OknoFileSource.gallery => Icons.photo_library_outlined,
-                OknoFileSource.files => Icons.insert_drive_file_outlined,
+                OcnoFileSource.camera => Icons.photo_camera_outlined,
+                OcnoFileSource.gallery => Icons.photo_library_outlined,
+                OcnoFileSource.files => Icons.insert_drive_file_outlined,
               }),
               title: Text(switch (source) {
-                OknoFileSource.camera => appearance.cameraLabel,
-                OknoFileSource.gallery => appearance.galleryLabel,
-                OknoFileSource.files => appearance.filesLabel,
+                OcnoFileSource.camera => appearance.cameraLabel,
+                OcnoFileSource.gallery => appearance.galleryLabel,
+                OcnoFileSource.files => appearance.filesLabel,
               }),
               onTap: () => Navigator.of(context).pop(source),
             ),

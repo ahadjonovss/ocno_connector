@@ -1,4 +1,4 @@
-abstract final class OknoNavigation {
+abstract final class OcnoNavigation {
   static const _inPageSchemes = {'about', 'data', 'blob', 'javascript'};
   static const _webSchemes = {'http', 'https'};
 

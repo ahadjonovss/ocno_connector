@@ -1,10 +1,10 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-class OknoUnreadStore {
-  OknoUnreadStore({SharedPreferencesAsync? preferences})
+class OcnoUnreadStore {
+  OcnoUnreadStore({SharedPreferencesAsync? preferences})
     : _preferences = preferences;
 
-  static const key = 'okno_connector.has_unread';
+  static const key = 'ocno_connector.has_unread';
 
   SharedPreferencesAsync? _preferences;
 

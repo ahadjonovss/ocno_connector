@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:okno_connector/src/okno_file_picker.dart';
+import 'package:ocno_connector/src/ocno_file_picker.dart';
 
 void main() {
-  OknoFileRequest request(
+  OcnoFileRequest request(
     List<String> acceptTypes, {
     bool allowMultiple = false,
     bool captureOnly = false,
-  }) => OknoFileRequest(
+  }) => OcnoFileRequest(
     acceptTypes: acceptTypes,
     allowMultiple: allowMultiple,
     captureOnly: captureOnly,
@@ -14,9 +14,9 @@ void main() {
 
   test('no accept types allow photos and files', () {
     expect(request(const []).sources, [
-      OknoFileSource.camera,
-      OknoFileSource.gallery,
-      OknoFileSource.files,
+      OcnoFileSource.camera,
+      OcnoFileSource.gallery,
+      OcnoFileSource.files,
     ]);
     expect(request(const ['']).acceptsImages, isTrue);
   });
@@ -31,7 +31,7 @@ void main() {
   test('pdf only goes straight to files', () {
     final pdf = request(const ['application/pdf', '.pdf']);
 
-    expect(pdf.sources, [OknoFileSource.files]);
+    expect(pdf.sources, [OcnoFileSource.files]);
     expect(pdf.typeGroup.mimeTypes, ['application/pdf']);
     expect(pdf.typeGroup.extensions, ['pdf']);
   });
@@ -42,13 +42,13 @@ void main() {
 
   test('capture goes straight to the camera', () {
     expect(request(const ['image/*'], captureOnly: true).sources, [
-      OknoFileSource.camera,
+      OcnoFileSource.camera,
     ]);
   });
 
   test('capture of a non-image falls back to files', () {
     expect(request(const ['application/pdf'], captureOnly: true).sources, [
-      OknoFileSource.files,
+      OcnoFileSource.files,
     ]);
   });
 

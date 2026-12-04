@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:okno_connector/src/okno_navigation.dart';
+import 'package:ocno_connector/src/ocno_navigation.dart';
 
 void main() {
   bool staysInChat(String target, {Set<String> hosts = const {'ocno.space'}}) =>
-      OknoNavigation.staysInChat(chatHosts: hosts, target: Uri.parse(target));
+      OcnoNavigation.staysInChat(chatHosts: hosts, target: Uri.parse(target));
 
   test('pages of the chat host stay in the chat', () {
     expect(staysInChat('https://ocno.space/api/widget/app?lang=ur'), isTrue);
@@ -49,8 +49,8 @@ void main() {
   });
 
   test('isWeb is http and https only', () {
-    expect(OknoNavigation.isWeb(Uri.parse('https://ocno.space')), isTrue);
-    expect(OknoNavigation.isWeb(Uri.parse('http://ocno.space')), isTrue);
-    expect(OknoNavigation.isWeb(Uri.parse('tel:1')), isFalse);
+    expect(OcnoNavigation.isWeb(Uri.parse('https://ocno.space')), isTrue);
+    expect(OcnoNavigation.isWeb(Uri.parse('http://ocno.space')), isTrue);
+    expect(OcnoNavigation.isWeb(Uri.parse('tel:1')), isFalse);
   });
 }

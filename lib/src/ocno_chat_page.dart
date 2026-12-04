@@ -2,33 +2,33 @@ import 'dart:async';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:okno_connector/src/okno_appearance.dart';
-import 'package:okno_connector/src/okno_chat.dart';
-import 'package:okno_connector/src/okno_chat_state.dart';
-import 'package:okno_connector/src/okno_file_picker.dart';
-import 'package:okno_connector/src/okno_link_cache.dart';
-import 'package:okno_connector/src/okno_navigation.dart';
-import 'package:okno_connector/src/okno_types.dart';
+import 'package:ocno_connector/src/ocno_appearance.dart';
+import 'package:ocno_connector/src/ocno_chat.dart';
+import 'package:ocno_connector/src/ocno_chat_state.dart';
+import 'package:ocno_connector/src/ocno_file_picker.dart';
+import 'package:ocno_connector/src/ocno_link_cache.dart';
+import 'package:ocno_connector/src/ocno_navigation.dart';
+import 'package:ocno_connector/src/ocno_types.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 /// The chat screen: a header and the okno space chat page in a WebView.
 ///
-/// [OknoChat.open] pushes it for you. Put it on a route yourself when the app
+/// [OcnoChat.open] pushes it for you. Put it on a route yourself when the app
 /// builds its routes, as with go_router:
 ///
 /// ```dart
-/// GoRoute(path: '/support', builder: (_, _) => const OknoChatPage())
+/// GoRoute(path: '/support', builder: (_, _) => const OcnoChatPage())
 /// ```
 ///
-/// Without arguments it uses what [OknoChat.setup] got, including its link
+/// Without arguments it uses what [OcnoChat.setup] got, including its link
 /// cache. Shows a loader until the page is in and a retry screen if the link
 /// or the page fails. A cached link that fails to load is replaced with a
 /// fresh one once, by itself.
-class OknoChatPage extends StatefulWidget {
+class OcnoChatPage extends StatefulWidget {
   /// Creates the chat screen.
-  const OknoChatPage({
+  const OcnoChatPage({
     this.linkProvider,
     this.appearance,
     this.onError,
@@ -36,23 +36,23 @@ class OknoChatPage extends StatefulWidget {
   });
 
   /// Returns a fresh chat link on every opening, bypassing the cache of
-  /// [OknoChat.setup]; that cache is used when `null`.
-  final OknoLinkProvider? linkProvider;
+  /// [OcnoChat.setup]; that cache is used when `null`.
+  final OcnoLinkProvider? linkProvider;
 
-  /// The header colours and texts; [OknoChat.appearance] when `null`.
-  final OknoAppearance? appearance;
+  /// The header colours and texts; [OcnoChat.appearance] when `null`.
+  final OcnoAppearance? appearance;
 
   /// Gets every error the screen recovers from; the `onError` of
-  /// [OknoChat.setup] when `null`.
-  final OknoErrorHandler? onError;
+  /// [OcnoChat.setup] when `null`.
+  final OcnoErrorHandler? onError;
 
   @override
-  State<OknoChatPage> createState() => _OknoChatPageState();
+  State<OcnoChatPage> createState() => _OcnoChatPageState();
 }
 
 enum _Status { loading, ready, failed }
 
-class _OknoChatPageState extends State<OknoChatPage> {
+class _OcnoChatPageState extends State<OcnoChatPage> {
   late final WebViewController _controller;
   var _status = _Status.loading;
   var _chatHosts = <String>{};
@@ -60,14 +60,14 @@ class _OknoChatPageState extends State<OknoChatPage> {
   int? _pageLoadId;
   var _usedCachedLink = false;
 
-  OknoAppearance get _appearance => widget.appearance ?? OknoChat.appearance;
+  OcnoAppearance get _appearance => widget.appearance ?? OcnoChat.appearance;
 
   bool get _isLoadingPage => _pageLoadId != null && _pageLoadId == _loadId;
 
   @override
   void initState() {
     super.initState();
-    OknoChatState.opened();
+    OcnoChatState.opened();
     _controller = _createController();
     unawaited(_load());
   }
@@ -75,7 +75,7 @@ class _OknoChatPageState extends State<OknoChatPage> {
   @override
   void dispose() {
     _loadId++;
-    OknoChatState.closed();
+    OcnoChatState.closed();
     super.dispose();
   }
 
@@ -102,10 +102,10 @@ class _OknoChatPageState extends State<OknoChatPage> {
     return controller;
   }
 
-  Future<OknoLink> _link({required bool refresh}) async {
+  Future<OcnoLink> _link({required bool refresh}) async {
     final provider = widget.linkProvider;
     if (provider != null) return (uri: await provider(), fromCache: false);
-    return OknoChatState.requireLinkCache().get(refresh: refresh);
+    return OcnoChatState.requireLinkCache().get(refresh: refresh);
   }
 
   Future<void> _load({bool refresh = false}) async {
@@ -156,11 +156,11 @@ class _OknoChatPageState extends State<OknoChatPage> {
     }
     if (_isLoadingPage &&
         _status == _Status.loading &&
-        OknoNavigation.isWeb(target)) {
+        OcnoNavigation.isWeb(target)) {
       _chatHosts = {..._chatHosts, target.host.toLowerCase()};
       return NavigationDecision.navigate;
     }
-    if (OknoNavigation.staysInChat(chatHosts: _chatHosts, target: target)) {
+    if (OcnoNavigation.staysInChat(chatHosts: _chatHosts, target: target)) {
       return NavigationDecision.navigate;
     }
     unawaited(_openExternally(target));
@@ -178,9 +178,9 @@ class _OknoChatPageState extends State<OknoChatPage> {
   Future<List<String>> _pickFiles(FileSelectorParams params) async {
     if (!mounted) return const [];
     try {
-      final files = await OknoFilePicker.pick(
+      final files = await OcnoFilePicker.pick(
         context,
-        OknoFileRequest(
+        OcnoFileRequest(
           acceptTypes: params.acceptTypes,
           allowMultiple: params.mode == FileSelectorMode.openMultiple,
           captureOnly: params.isCaptureEnabled,
@@ -195,7 +195,7 @@ class _OknoChatPageState extends State<OknoChatPage> {
   }
 
   void _report(Object error, StackTrace stackTrace) =>
-      (widget.onError ?? OknoChatState.onError)?.call(error, stackTrace);
+      (widget.onError ?? OcnoChatState.onError)?.call(error, stackTrace);
 
   void _setStatus(_Status status) {
     if (!mounted || _status == status) return;
@@ -232,7 +232,7 @@ class _OknoChatPageState extends State<OknoChatPage> {
 class _ErrorView extends StatelessWidget {
   const _ErrorView({required this.appearance, required this.onRetry});
 
-  final OknoAppearance appearance;
+  final OcnoAppearance appearance;
   final VoidCallback onRetry;
 
   @override
