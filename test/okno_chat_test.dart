@@ -1,13 +1,48 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:okno_connector/okno_connector.dart';
 import 'package:okno_connector/src/okno_chat_state.dart';
+import 'package:okno_connector/src/okno_notifier.dart';
+import 'package:okno_connector/src/okno_unread_store.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+import 'fakes.dart';
+
+const chatPush = {'source': 'okno_chat', 'title': 'Support', 'body': 'Hi'};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(OknoChat.reset);
 
-  group('push', () {
+  late FakeNotifier notifier;
+
+  Future<void> setUpChat({
+    OknoUnreadProvider? unreadProvider,
+    OknoNotificationAppearance notification =
+        const OknoNotificationAppearance(),
+    bool initializeNotifications = true,
+  }) async {
+    OknoChat.setup(
+      linkProvider: () async => Uri.parse('https://ocno.space/app'),
+      unreadProvider: unreadProvider,
+      notification: notification,
+      initializeNotifications: initializeNotifications,
+    );
+    await OknoChat.refreshUnread();
+  }
+
+  setUp(() {
+    OknoChat.reset();
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    notifier = FakeNotifier();
+    OknoChatState.notifier = notifier;
+  });
+
+  tearDown(() => debugDefaultTargetPlatformOverride = null);
+
+  group('push matcher', () {
     test('recognises the default chat push', () {
       expect(OknoChat.isChatPush({'source': 'okno_chat'}), isTrue);
       expect(OknoChat.isChatPush({'source': 'orders'}), isFalse);
@@ -23,32 +58,185 @@ void main() {
       expect(OknoChat.isChatPush({'type': 'support'}), isTrue);
       expect(OknoChat.isChatPush({'source': 'okno_chat'}), isFalse);
     });
+  });
 
-    test('a chat push marks the chat unread while it is closed', () {
-      expect(OknoChat.handlePush({'source': 'okno_chat'}), isTrue);
-      expect(OknoChat.hasUnread.value, isTrue);
+  group('handlePush', () {
+    test('another push changes nothing', () async {
+      await setUpChat();
+
+      expect(await OknoChat.handlePush({'source': 'orders'}), isFalse);
+      expect(OknoChat.hasUnread.value, isFalse);
+      expect(notifier.shown, isEmpty);
     });
 
-    test('a chat push leaves the chat read while it is open', () {
+    test('on Android draws the reply and marks it unread', () async {
+      await setUpChat();
+
+      expect(await OknoChat.handlePush(chatPush), isTrue);
+      expect(OknoChat.hasUnread.value, isTrue);
+      expect(notifier.shown, [chatPush]);
+    });
+
+    test('draws with the notification appearance of setup', () async {
+      const appearance = OknoNotificationAppearance(
+        channelId: 'alif_business_default',
+        channelName: 'Default',
+        icon: 'ic_notification',
+      );
+      await setUpChat(notification: appearance);
+
+      await OknoChat.handlePush(chatPush);
+
+      expect(notifier.appearances.single, same(appearance));
+    });
+
+    test('while the chat is open neither draws nor marks unread', () async {
+      await setUpChat();
       OknoChatState.opened();
 
-      expect(OknoChat.handlePush({'source': 'okno_chat'}), isTrue);
+      expect(await OknoChat.handlePush(chatPush), isTrue);
       expect(OknoChat.hasUnread.value, isFalse);
+      expect(notifier.shown, isEmpty);
     });
 
-    test('another push changes nothing', () {
-      expect(OknoChat.handlePush({'source': 'orders'}), isFalse);
-      expect(OknoChat.hasUnread.value, isFalse);
+    test('on iOS only marks unread by default', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      await setUpChat();
+
+      expect(await OknoChat.handlePush(chatPush), isTrue);
+      expect(OknoChat.hasUnread.value, isTrue);
+      expect(notifier.shown, isEmpty);
+    });
+
+    test('on iOS draws with showInForegroundOnIOS', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      await setUpChat(
+        notification: const OknoNotificationAppearance(
+          showInForegroundOnIOS: true,
+        ),
+      );
+
+      await OknoChat.handlePush(chatPush);
+
+      expect(notifier.shown, [chatPush]);
     });
   });
 
-  group('open state', () {
-    test('opening the chat clears the unread flag', () {
-      OknoChat.handlePush({'source': 'okno_chat'});
+  group('handleBackgroundPush', () {
+    test('saves unread to disk and draws on Android', () async {
+      expect(await OknoChat.handleBackgroundPush(chatPush), isTrue);
+
+      expect(await OknoUnreadStore().read(), isTrue);
+      expect(notifier.initializeCount, 1);
+      expect(notifier.shown, [chatPush]);
+    });
+
+    test('keeps the tap callback of setup in the same isolate', () async {
+      await setUpChat();
+
+      await OknoChat.handleBackgroundPush(chatPush);
+
+      expect(notifier.initializeCount, 1);
+      expect(notifier.onTap, isNotNull);
+    });
+
+    test('on iOS only saves unread, the system draws', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+
+      expect(await OknoChat.handleBackgroundPush(chatPush), isTrue);
+
+      expect(await OknoUnreadStore().read(), isTrue);
+      expect(notifier.shown, isEmpty);
+    });
+
+    test('ignores another push', () async {
+      expect(await OknoChat.handleBackgroundPush({'source': 'x'}), isFalse);
+      expect(await OknoUnreadStore().read(), isFalse);
+    });
+
+    test('uses the given matcher', () async {
+      expect(
+        await OknoChat.handleBackgroundPush({
+          'type': 'support',
+        }, isChatPush: (data) => data['type'] == 'support'),
+        isTrue,
+      );
+    });
+  });
+
+  group('unread', () {
+    test('a background reply shows after refresh', () async {
+      await setUpChat();
+      await OknoChat.handleBackgroundPush(chatPush);
+      expect(OknoChat.hasUnread.value, isFalse);
+
+      await OknoChat.refreshUnread();
+
+      expect(OknoChat.hasUnread.value, isTrue);
+    });
+
+    test('survives a restart', () async {
+      await setUpChat();
+      await OknoChat.handlePush(chatPush);
+      await pumpEventQueue();
+
+      OknoChat.reset();
+      OknoChatState.notifier = notifier;
+      await setUpChat();
+
+      expect(OknoChat.hasUnread.value, isTrue);
+    });
+
+    test('opening the chat clears it on disk', () async {
+      await setUpChat();
+      await OknoChat.handlePush(chatPush);
 
       OknoChatState.opened();
+      await pumpEventQueue();
 
-      expect(OknoChat.isOpen.value, isTrue);
+      expect(OknoChat.hasUnread.value, isFalse);
+      expect(await OknoUnreadStore().read(), isFalse);
+      expect(notifier.cancelCount, greaterThan(0));
+    });
+
+    test('markRead clears it on disk', () async {
+      await setUpChat();
+      await OknoChat.handlePush(chatPush);
+
+      OknoChat.markRead();
+      await pumpEventQueue();
+
+      expect(OknoChat.hasUnread.value, isFalse);
+      expect(await OknoUnreadStore().read(), isFalse);
+    });
+
+    test('logout clears it on disk', () async {
+      await setUpChat();
+      await OknoChat.handlePush(chatPush);
+
+      await OknoChat.logout(clearWebViewData: false);
+
+      expect(OknoChat.hasUnread.value, isFalse);
+      expect(await OknoUnreadStore().read(), isFalse);
+    });
+
+    test('the unread provider overrides the local flag', () async {
+      var remote = true;
+      await setUpChat(unreadProvider: () async => remote);
+      expect(OknoChat.hasUnread.value, isTrue);
+
+      remote = false;
+      await OknoChat.refreshUnread();
+
+      expect(OknoChat.hasUnread.value, isFalse);
+    });
+
+    test('stays read while the chat is open', () async {
+      await setUpChat(unreadProvider: () async => true);
+      OknoChatState.opened();
+
+      await OknoChat.refreshUnread();
+
       expect(OknoChat.hasUnread.value, isFalse);
     });
 
@@ -61,13 +249,51 @@ void main() {
       OknoChatState.closed();
       expect(OknoChat.isOpen.value, isFalse);
     });
+  });
 
-    test('markRead clears the unread flag', () {
-      OknoChat.handlePush({'source': 'okno_chat'});
+  group('taps', () {
+    test('setup initializes notifications with its tap callback', () async {
+      await setUpChat();
 
-      OknoChat.markRead();
+      expect(notifier.initializeCount, 1);
+      expect(notifier.onTap, isNotNull);
+    });
 
-      expect(OknoChat.hasUnread.value, isFalse);
+    test('setup leaves notifications to the app when asked', () async {
+      await setUpChat(initializeNotifications: false);
+
+      expect(notifier.initializeCount, 0);
+    });
+
+    test('a tap on the chat notification is the chat\'s', () async {
+      await setUpChat();
+
+      expect(
+        OknoChat.handleNotificationResponse(
+          tapWithPayload(OknoNotificationPayload.value),
+        ),
+        isTrue,
+      );
+      expect(
+        OknoChat.handleNotificationResponse(tapWithPayload('order:1')),
+        isFalse,
+      );
+    });
+
+    test('an opened chat push is the chat\'s', () async {
+      await setUpChat();
+
+      expect(OknoChat.handleOpenedPush(chatPush), isTrue);
+      expect(OknoChat.handleOpenedPush({'source': 'orders'}), isFalse);
+    });
+
+    test('a launch from the chat notification is reported', () async {
+      await setUpChat();
+      expect(await OknoChat.openIfLaunchedFromChat(), isFalse);
+
+      notifier.launched = true;
+
+      expect(await OknoChat.openIfLaunchedFromChat(), isTrue);
     });
   });
 
@@ -76,8 +302,8 @@ void main() {
       expect(OknoChat.open, throwsStateError);
     });
 
-    test('fails without a context or a navigator key', () {
-      OknoChat.setup(linkProvider: () async => Uri.parse('https://ocno.space'));
+    test('fails without a context or a navigator key', () async {
+      await setUpChat();
 
       expect(OknoChat.open, throwsStateError);
     });

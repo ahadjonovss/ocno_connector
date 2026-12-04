@@ -8,3 +8,5 @@ library;
 export 'package:okno_connector/src/okno_appearance.dart';
 export 'package:okno_connector/src/okno_chat.dart';
 export 'package:okno_connector/src/okno_chat_page.dart';
+export 'package:okno_connector/src/okno_notification_appearance.dart';
+export 'package:okno_connector/src/okno_types.dart';
