@@ -1,5 +1,6 @@
 import 'dart:async';
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:okno_connector/src/okno_appearance.dart';
 import 'package:okno_connector/src/okno_chat.dart';
@@ -10,7 +11,22 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
+/// The chat screen: a header and the okno space chat page in a WebView.
+///
+/// [OknoChat.open] pushes it for you. Put it on a route yourself when the app
+/// builds its routes, as with go_router:
+///
+/// ```dart
+/// GoRoute(
+///   path: '/support',
+///   builder: (_, _) => OknoChatPage(linkProvider: fetchChatLink),
+/// )
+/// ```
+///
+/// Asks [linkProvider] for a new link each time it is built, shows a loader
+/// until the page is in and a retry screen if the link or the page fails.
 class OknoChatPage extends StatefulWidget {
+  /// Creates the chat screen for the link [linkProvider] returns.
   const OknoChatPage({
     required this.linkProvider,
     this.appearance = const OknoAppearance(),
@@ -18,8 +34,13 @@ class OknoChatPage extends StatefulWidget {
     super.key,
   });
 
+  /// Returns a fresh chat link from your backend.
   final OknoLinkProvider linkProvider;
+
+  /// The header colours and texts of the screen.
   final OknoAppearance appearance;
+
+  /// Gets every error the screen recovers from, for crash reporting.
   final OknoErrorHandler? onError;
 
   @override

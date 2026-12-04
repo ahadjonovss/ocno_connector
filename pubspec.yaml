@@ -2,10 +2,14 @@ name: okno_connector
 description: >-
   okno space in-app support chat for Flutter apps: opens the chat page in a
   WebView with file uploads, external links and an unread flag handled.
-version: 0.1.0
+version: 0.1.1
 homepage: https://github.com/ahadjonovss/okno_connector
 repository: https://github.com/ahadjonovss/okno_connector
 issue_tracker: https://github.com/ahadjonovss/okno_connector/issues
+platforms:
+  android:
+  ios:
+
 topics:
   - chat
   - support

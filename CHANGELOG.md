@@ -1,3 +1,10 @@
+## 0.1.1
+
+* Declares Android and iOS support; pub.dev listed Android only.
+* API docs for `OknoChat`, `OknoAppearance` and `OknoChatPage`.
+* Keeps `package:flutter/material.dart` while it is deprecated on newer
+  Flutter, so the package still works from Flutter 3.38.
+
 ## 0.1.0
 
 * First release: `OknoChat.setup` / `open` / `logout`, the `hasUnread` flag fed
